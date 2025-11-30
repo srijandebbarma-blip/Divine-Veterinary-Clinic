@@ -1,0 +1,1833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Pet Clinic Secure Portal</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet" />
+
+  <!-- CryptoJS for simple AES encryption of notes (demo) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #2a9d8f;
+      --secondary: #e76f51;
+      --accent: #f4a261;
+      --danger: #e63946;
+      --bg-dark: #020617;
+      --bg-card: #0b1220;
+      --text-light: #e5e7eb;
+      --text-muted: #9ca3af;
+      --shadow-strong: 0 18px 40px rgba(0, 0, 0, 0.65);
+      --radius-lg: 18px;
+      --radius-xl: 26px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Poppins", sans-serif;
+    }
+
+    body {
+      background: #020617;
+      color: var(--text-light);
+      min-height: 100vh;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ---------- LOGIN PAGE ---------- */
+
+    .login-page {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .login-bg {
+      position: absolute;
+      inset: 0;
+      background-image: url("https://images.pexels.com/photos/6235238/pexels-photo-6235238.jpeg?auto=compress&cs=tinysrgb&w=1600");
+      background-size: cover;
+      background-position: center;
+      filter: brightness(0.4);
+      transform: scale(1.05);
+    }
+
+    .login-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top left, rgba(42, 157, 143, 0.4), transparent),
+                  radial-gradient(circle at bottom right, rgba(231, 111, 81, 0.4), transparent);
+      mix-blend-mode: screen;
+      pointer-events: none;
+    }
+
+    .login-card {
+      position: relative;
+      z-index: 2;
+      background: rgba(15, 23, 42, 0.96);
+      border-radius: 26px;
+      box-shadow: var(--shadow-strong);
+      padding: 1.4rem 1.6rem;
+      max-width: 960px;
+      width: 94%;
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.5fr);
+      gap: 1.3rem;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      backdrop-filter: blur(18px);
+    }
+
+    @media (max-width: 900px) {
+      .login-card {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .clinic-info {
+      border-right: 1px dashed rgba(148, 163, 184, 0.5);
+      padding-right: 1rem;
+    }
+
+    @media (max-width: 900px) {
+      .clinic-info {
+        border-right: none;
+        border-bottom: 1px dashed rgba(148, 163, 184, 0.5);
+        padding-right: 0;
+        padding-bottom: 1rem;
+        margin-bottom: 1rem;
+      }
+    }
+
+    .clinic-logo-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      margin-bottom: 0.8rem;
+    }
+
+    #clinic-logo-login {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      object-fit: cover;
+      background: #020617;
+    }
+
+    #clinic-name-login {
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+
+    .clinic-tagline {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .clinic-contact {
+      margin-top: 0.8rem;
+      font-size: 0.85rem;
+    }
+
+    .clinic-contact div {
+      margin-bottom: 0.25rem;
+    }
+
+    .login-badge {
+      margin-top: 0.7rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      font-size: 0.75rem;
+    }
+
+    .floating-paw {
+      position: absolute;
+      font-size: 3rem;
+      opacity: 0.12;
+      animation: float 6s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .paw-1 { top: 10%; left: 5%; }
+    .paw-2 { bottom: 8%; right: 8%; animation-delay: 1.3s; }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-14px); }
+    }
+
+    /* right side (login form) */
+
+    .login-right h2 {
+      font-size: 1.2rem;
+      margin-bottom: 0.6rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .role-tabs {
+      display: flex;
+      gap: 0.4rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .role-tab {
+      flex: 1;
+      border-radius: 999px;
+      border: none;
+      padding: 0.35rem 0.5rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text-muted);
+      border: 1px solid rgba(55, 65, 81, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.25rem;
+    }
+
+    .role-tab.active {
+      background: linear-gradient(135deg, #22c55e, #14b8a6, #3b82f6);
+      color: #0f172a;
+      border-color: transparent;
+      box-shadow: 0 10px 25px rgba(34, 197, 94, 0.4);
+    }
+
+    form label {
+      font-size: 0.78rem;
+      margin-bottom: 0.2rem;
+      display: block;
+    }
+
+    input[type="email"],
+    input[type="password"],
+    input[type="text"],
+    input[type="tel"],
+    input[type="number"] {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      padding: 0.45rem 0.7rem;
+      font-size: 0.83rem;
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text-light);
+      margin-bottom: 0.5rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(42, 157, 143, 0.4);
+      background: #020617;
+    }
+
+    .btn {
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.86rem;
+      padding: 0.5rem 1.1rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.2s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f97316, #facc15);
+      color: #111827;
+      box-shadow: 0 12px 30px rgba(248, 181, 0, 0.6);
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid rgba(148, 163, 184, 0.9);
+      color: var(--text-light);
+    }
+
+    .btn:hover {
+      transform: translateY(-1px) scale(1.01);
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .login-small {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.4rem;
+    }
+
+    .separator {
+      margin: 0.8rem 0;
+      border: none;
+      border-top: 1px dashed rgba(148, 163, 184, 0.5);
+    }
+
+    /* patient register mini form */
+
+    .mini-title {
+      font-size: 0.83rem;
+      margin-bottom: 0.3rem;
+      font-weight: 600;
+    }
+
+    textarea {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      padding: 0.45rem 0.7rem;
+      font-size: 0.83rem;
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text-light);
+      margin-bottom: 0.5rem;
+      resize: vertical;
+      min-height: 50px;
+      outline: none;
+    }
+
+    textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(42, 157, 143, 0.4);
+      background: #020617;
+    }
+
+    input[type="file"] {
+      font-size: 0.78rem;
+      margin-bottom: 0.6rem;
+      color: var(--text-muted);
+    }
+
+    /* ---------- MODALS FOR OTP & PIN ---------- */
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+    }
+
+    .modal {
+      background: #020617;
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.2rem;
+      width: 95%;
+      max-width: 400px;
+      box-shadow: var(--shadow-strong);
+      border: 1px solid rgba(148, 163, 184, 0.7);
+    }
+
+    .modal h3 {
+      font-size: 1rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .modal p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    /* ---------- APP SHELL AFTER LOGIN ---------- */
+
+    #app-root {
+      min-height: 100vh;
+      background: radial-gradient(circle at top left, rgba(56, 189, 248, 0.18), transparent),
+                  radial-gradient(circle at bottom right, rgba(248, 113, 113, 0.18), transparent),
+                  #020617;
+      color: var(--text-light);
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(16px);
+      padding: 0.6rem 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.9);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+    }
+
+    .app-header-left {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+    }
+
+    .app-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      background: radial-gradient(circle at top left, #f97316, #ef4444);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+    }
+
+    .app-header-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .app-header-role {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .app-nav {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      border: none;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      padding: 0.35rem 0.8rem;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid rgba(75, 85, 99, 0.8);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .nav-btn.active {
+      background: linear-gradient(135deg, #22c55e, #3b82f6);
+      color: #020617;
+      border-color: transparent;
+      box-shadow: 0 8px 20px rgba(34, 197, 94, 0.4);
+    }
+
+    .app-main {
+      padding: 1.3rem;
+      max-width: 1180px;
+      margin: 0 auto 2rem;
+    }
+
+    .section-title {
+      font-size: 1rem;
+      margin-bottom: 0.6rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .section-title span.icon {
+      font-size: 1.2rem;
+    }
+
+    .card {
+      background: rgba(15, 23, 42, 0.97);
+      border-radius: var(--radius-lg);
+      padding: 0.9rem 1rem;
+      border: 1px solid rgba(51, 65, 85, 0.9);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.7);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 0.9rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.8rem;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.15);
+      border: 1px solid rgba(37, 99, 235, 0.6);
+      color: #bfdbfe;
+    }
+
+    .small-text {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .highlight {
+      color: #facc15;
+      font-weight: 600;
+    }
+
+    /* animated colored strip */
+
+    .animated-strip {
+      height: 4px;
+      margin: 0.2rem 0 0.6rem;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #22c55e, #3b82f6, #a855f7, #f97316, #ec4899);
+      background-size: 300% 100%;
+      animation: moveStrip 8s linear infinite;
+    }
+
+    @keyframes moveStrip {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 300% 50%; }
+    }
+
+    /* service "pills" */
+
+    .service-pill {
+      border-radius: 999px;
+      padding: 0.25rem 0.55rem;
+      font-size: 0.75rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      background: rgba(15, 118, 110, 0.3);
+      border: 1px solid rgba(45, 212, 191, 0.6);
+      margin-right: 0.35rem;
+      margin-bottom: 0.25rem;
+    }
+
+    /* tables */
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+    }
+
+    th, td {
+      padding: 0.4rem 0.35rem;
+      text-align: left;
+      border-bottom: 1px solid rgba(30, 64, 175, 0.45);
+    }
+
+    th {
+      background: rgba(15, 23, 42, 0.95);
+      font-weight: 600;
+      color: #c7d2fe;
+    }
+
+    tr:nth-child(even) td {
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    /* avatars */
+
+    .avatar-circle {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: radial-gradient(circle at top left, #f97316, #ef4444);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+    }
+
+    /* footer */
+
+    .app-footer {
+      text-align: center;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      padding: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <!-- LOGIN PAGE (ONLY THIS IS PUBLIC) -->
+  <div id="login-page" class="login-page">
+    <div class="login-bg"></div>
+    <div class="login-overlay"></div>
+
+    <div class="floating-paw paw-1">🐾</div>
+    <div class="floating-paw paw-2">🐶</div>
+
+    <div class="login-card">
+      <!-- LEFT: CLINIC CONTACT / LOCATION -->
+      <div class="clinic-info">
+        <div class="clinic-logo-wrap">
+          <img id="clinic-logo-login" src="https://placekitten.com/200/200" alt="Clinic Logo" />
+          <div>
+            <div id="clinic-name-login">PetHelp Animal Clinic</div>
+            <div class="clinic-tagline">Caring paws & healing hearts 🐾</div>
+          </div>
+        </div>
+
+        <div class="clinic-contact" id="clinic-contact-box">
+          <div id="clinic-phone-line">📞 Contact: Not set</div>
+          <div id="clinic-email-line">✉️ Email: Not set</div>
+          <div id="clinic-address-line">📍 Address: Not set</div>
+          <div id="clinic-map-line" style="margin-top:0.3rem;">
+            <button class="btn btn-outline" type="button" onclick="openClinicMapFromLogin()">🗺️ Open Location in Maps</button>
+          </div>
+        </div>
+
+        <div class="login-badge">
+          <span>🔐</span> 3-Stage Secure Portal (Admin / Doctor / Patient)
+        </div>
+        <div class="login-small" style="margin-top:0.6rem;">
+          Only trusted users with proper authentication can see patient information and past treatments.
+        </div>
+      </div>
+
+      <!-- RIGHT: LOGIN / REGISTER -->
+      <div class="login-right">
+        <h2>
+          <span>Welcome to Secure Vet Portal</span>
+        </h2>
+        <div class="animated-strip"></div>
+
+        <div class="role-tabs">
+          <button class="role-tab active" data-role="admin" onclick="selectRole('admin')">👑 Admin</button>
+          <button class="role-tab" data-role="doctor" onclick="selectRole('doctor')">👨‍⚕️ Doctor</button>
+          <button class="role-tab" data-role="patient" onclick="selectRole('patient')">🐾 Patient</button>
+        </div>
+
+        <!-- STAGE 1: EMAIL + PASSWORD -->
+        <form id="login-form">
+          <label>Email</label>
+          <input type="email" id="login-email" placeholder="you@example.com" required />
+
+          <label>Password</label>
+          <input type="password" id="login-password" placeholder="Enter password" required />
+
+          <button type="submit" class="btn btn-primary" style="width:100%; margin-top:0.2rem;">
+            Continue to Secure Login
+          </button>
+
+          <div class="login-small">
+            Step 1 of 3 • Next you’ll verify OTP and enter your security PIN.
+          </div>
+        </form>
+
+        <hr class="separator" />
+
+        <!-- PATIENT REGISTRATION -->
+        <div id="patient-register-wrapper">
+          <div class="mini-title">New Patient? Create an account</div>
+          <form id="patient-register-form">
+            <label>Full Name</label>
+            <input type="text" id="reg-patient-name" required />
+
+            <label>Mobile</label>
+            <input type="tel" id="reg-patient-phone" placeholder="+91..." />
+
+            <label>Email (will be your login ID)</label>
+            <input type="email" id="reg-patient-email" required />
+
+            <label>Password</label>
+            <input type="password" id="reg-patient-password" required />
+
+            <label>Security PIN (6 digits)</label>
+            <input type="number" id="reg-patient-pin" required />
+
+            <label>Profile Image</label>
+            <input type="file" id="reg-patient-image" accept="image/*" />
+
+            <label>Short Comment (optional)</label>
+            <textarea id="reg-patient-comment" placeholder="My pet loved the clinic!"></textarea>
+
+            <button type="submit" class="btn btn-outline" style="width:100%; margin-top:0.2rem;">
+              Create Patient Account
+            </button>
+          </form>
+          <div class="login-small">
+            Note: Doctors & Admin accounts are created by the clinic owner from inside the secure portal.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OTP MODAL (STAGE 2) -->
+  <div id="otp-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>Stage 2: OTP Verification</h3>
+      <p>
+        An OTP has been “sent” to your registered contact (demo mode: it will be shown in a popup).
+        Please enter the 6-digit OTP to continue.
+      </p>
+      <form id="otp-form">
+        <label>Enter OTP</label>
+        <input type="number" id="otp-input" required />
+        <button type="submit" class="btn btn-primary" style="margin-top:0.2rem; width:100%;">Verify OTP</button>
+      </form>
+      <button class="btn btn-outline" style="margin-top:0.5rem; width:100%;" type="button" onclick="cancelLoginFlow()">
+        Cancel Login
+      </button>
+    </div>
+  </div>
+
+  <!-- PIN MODAL (STAGE 3) -->
+  <div id="pin-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>Stage 3: Security PIN</h3>
+      <p>
+        Enter your 6-digit security PIN to unlock your dashboard.
+      </p>
+      <form id="pin-form">
+        <label>Security PIN</label>
+        <input type="number" id="pin-input" required />
+        <button type="submit" class="btn btn-primary" style="margin-top:0.2rem; width:100%;">Unlock Portal</button>
+      </form>
+      <button class="btn btn-outline" style="margin-top:0.5rem; width:100%;" type="button" onclick="cancelLoginFlow()">
+        Cancel Login
+      </button>
+    </div>
+  </div>
+
+  <!-- APP AFTER LOGIN (ADMIN / DOCTOR / PATIENT) -->
+  <div id="app-root" class="hidden">
+    <header class="app-header">
+      <div class="app-header-left">
+        <div class="app-logo">🐾</div>
+        <div>
+          <div class="app-header-title" id="app-clinic-name">PetHelp Animal Clinic</div>
+          <div class="app-header-role" id="app-user-role">Role: –</div>
+        </div>
+      </div>
+      <div class="app-nav" id="app-nav">
+        <!-- Filled by JS based on role -->
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- ADMIN SECTIONS -->
+      <section id="admin-dashboard" class="hidden" data-role="admin">
+        <h2 class="section-title"><span class="icon">👑</span> Admin Dashboard</h2>
+        <div class="animated-strip"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="font-size:0.95rem;">Clinic Overview</h3>
+            <p class="small-text">Update clinic identity and public contact information shown on the login page.</p>
+            <form id="clinic-settings-form" style="margin-top:0.5rem;">
+              <label>Clinic Name</label>
+              <input type="text" id="clinic-name-input" />
+
+              <label>Contact Number</label>
+              <input type="tel" id="clinic-phone-input" />
+
+              <label>Email</label>
+              <input type="email" id="clinic-email-input" />
+
+              <label>Address</label>
+              <input type="text" id="clinic-address-input" />
+
+              <label>Google Maps Link</label>
+              <input type="text" id="clinic-map-link-input" placeholder="Paste Google Maps URL" />
+
+              <label>Clinic Logo</label>
+              <input type="file" id="clinic-logo-input" accept="image/*" />
+
+              <button type="submit" class="btn btn-primary" style="margin-top:0.4rem;">Save Clinic Settings</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3 style="font-size:0.95rem;">Security & Upgrade Control</h3>
+            <p class="small-text">
+              Only admin can change global security rules & approve future upgrades.
+            </p>
+            <div style="margin-top:0.4rem;">
+              <button class="btn btn-outline" type="button" onclick="runSecurityAudit()">🔒 Run Security Check</button>
+              <button class="btn btn-outline" type="button" onclick="checkForUpdates()">⬆️ Check for Future Upgrades</button>
+            </div>
+            <div class="small-text" id="security-status" style="margin-top:0.5rem;">
+              Last security check: not yet run.
+            </div>
+            <div class="small-text" id="update-status" style="margin-top:0.3rem;">
+              Future upgrade status: up to date (demo).
+            </div>
+          </div>
+        </div>
+
+        <div style="height:0.9rem;"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="font-size:0.95rem;">Manage Services</h3>
+            <p class="small-text">Toggle which services are active for appointment booking.</p>
+            <div id="admin-services-list" style="margin-top:0.5rem;"></div>
+          </div>
+
+          <div class="card">
+            <h3 style="font-size:0.95rem;">Users (Doctors & Patients)</h3>
+            <p class="small-text">Create doctor accounts and view registered patients.</p>
+
+            <h4 style="font-size:0.85rem; margin-top:0.4rem;">Add Doctor</h4>
+            <form id="doctor-create-form">
+              <label>Doctor Name</label>
+              <input type="text" id="doctor-name-input" required />
+
+              <label>Doctor Email</label>
+              <input type="email" id="doctor-email-input" required />
+
+              <label>Temp Password</label>
+              <input type="text" id="doctor-password-input" placeholder="e.g. doc123" required />
+
+              <label>Security PIN (6 digits)</label>
+              <input type="number" id="doctor-pin-input" required />
+
+              <button type="submit" class="btn btn-primary" style="margin-top:0.3rem;">Create Doctor Account</button>
+            </form>
+
+            <div style="margin-top:0.7rem;">
+              <span class="badge">Doctors</span>
+            </div>
+            <div id="doctor-list" class="small-text" style="margin-top:0.3rem; max-height:90px; overflow:auto;"></div>
+
+            <div style="margin-top:0.7rem;">
+              <span class="badge">Patients</span>
+            </div>
+              <div id="patient-list-admin" class="small-text" style="margin-top:0.3rem; max-height:90px; overflow:auto;"></div>
+          </div>
+        </div>
+
+        <div style="height:0.9rem;"></div>
+
+        <div class="card">
+          <h3 style="font-size:0.95rem;">All Appointments</h3>
+          <p class="small-text">Admin can see all appointments for monitoring.</p>
+          <div style="max-height:220px; overflow:auto; margin-top:0.4rem;">
+            <table id="admin-appointments-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Time</th>
+                  <th>Patient</th>
+                  <th>Pet</th>
+                  <th>Doctor</th>
+                  <th>Service</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- DOCTOR SECTIONS -->
+      <section id="doctor-dashboard" class="hidden" data-role="doctor">
+        <h2 class="section-title"><span class="icon">👨‍⚕️</span> Doctor Dashboard</h2>
+        <div class="animated-strip"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="font-size:0.95rem;">Today’s Appointments</h3>
+            <p class="small-text">Only appointments assigned to you are shown.</p>
+            <div style="max-height:220px; overflow:auto; margin-top:0.4rem;">
+              <table id="doctor-appt-table">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Patient</th>
+                    <th>Pet</th>
+                    <th>Service</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="font-size:0.95rem;">Patient Treatment History</h3>
+            <p class="small-text">Search by patient email to see past visits and encrypted notes.</p>
+            <form id="doctor-history-form" style="margin-top:0.4rem;">
+              <label>Patient Email</label>
+              <input type="email" id="doctor-history-email" required />
+              <button type="submit" class="btn btn-outline" style="margin-top:0.3rem;">View History</button>
+            </form>
+            <div id="doctor-history-result" class="small-text" style="margin-top:0.5rem; max-height:180px; overflow:auto;"></div>
+          </div>
+        </div>
+
+        <div style="height:0.8rem;"></div>
+
+        <div class="card">
+          <h3 style="font-size:0.95rem;">Add Treatment Note</h3>
+          <p class="small-text">
+            Notes are stored in encrypted form and visible only to doctors & admin. Patients see only summary of visits.
+          </p>
+          <form id="doctor-note-form" style="margin-top:0.5rem;">
+            <label>Patient Email</label>
+            <input type="email" id="note-patient-email" required />
+
+            <label>Related Appointment ID (optional)</label>
+            <input type="text" id="note-appointment-id" placeholder="Copy from table if needed" />
+
+            <label>Clinical Notes</label>
+            <textarea id="note-text" required></textarea>
+
+            <button type="submit" class="btn btn-primary">Save Encrypted Note</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- PATIENT SECTIONS -->
+      <section id="patient-dashboard" class="hidden" data-role="patient">
+        <h2 class="section-title"><span class="icon">🐶</span> Patient Dashboard</h2>
+        <div class="animated-strip"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="font-size:0.95rem;">Profile</h3>
+            <div style="display:flex; align-items:center; gap:0.6rem; margin-top:0.4rem;">
+              <div id="patient-avatar" class="avatar-circle">🐾</div>
+              <div>
+                <div id="patient-profile-name" style="font-size:0.9rem;"></div>
+                <div id="patient-profile-email" class="small-text"></div>
+              </div>
+            </div>
+            <label style="margin-top:0.6rem;">Update Comment</label>
+            <textarea id="patient-profile-comment" placeholder="Update your comment"></textarea>
+            <button class="btn btn-primary" type="button" style="margin-top:0.3rem;" onclick="updatePatientComment()">
+              Save Comment
+            </button>
+          </div>
+
+          <div class="card">
+            <h3 style="font-size:0.95rem;">Book Appointment</h3>
+            <p class="small-text">Select service, preferred doctor, and date/time.</p>
+            <form id="patient-appt-form" style="margin-top:0.4rem;">
+              <label>Pet Name</label>
+              <input type="text" id="appt-pet-name" required />
+
+              <label>Pet Type</label>
+              <input type="text" id="appt-pet-type" placeholder="Dog / Cat" />
+
+              <label>Service</label>
+              <select id="appt-service"></select>
+
+              <label>Preferred Doctor</label>
+              <select id="appt-doctor"></select>
+
+              <label>Date & Time</label>
+              <input type="datetime-local" id="appt-datetime" required />
+
+              <button type="submit" class="btn btn-primary" style="margin-top:0.3rem;">Confirm Appointment</button>
+            </form>
+            <button class="btn btn-outline" style="margin-top:0.4rem;" type="button" onclick="fakePayment()">
+              💳 Demo Payment Button
+            </button>
+          </div>
+        </div>
+
+        <div style="height:0.8rem;"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="font-size:0.95rem;">Upcoming Appointments</h3>
+            <div id="patient-upcoming" class="small-text" style="margin-top:0.4rem; max-height:200px; overflow:auto;"></div>
+          </div>
+
+          <div class="card">
+            <h3 style="font-size:0.95rem;">Past Appointments & History</h3>
+            <p class="small-text">Summary only – internal doctor notes remain private.</p>
+            <div style="max-height:200px; overflow:auto; margin-top:0.4rem;">
+              <table id="patient-history-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Service</th>
+                    <th>Pet</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      © <span id="year"></span> <span id="clinic-name-footer">PetHelp Animal Clinic</span> • Secure Pet Clinic Portal.
+    </footer>
+  </div>
+
+  <script>
+    // ------------- SIMPLE "DATA LAYER" USING LOCALSTORAGE ----------------
+
+    const STORAGE_KEYS = {
+      CLINIC: "secureClinicConfig",
+      USERS: "secureClinicUsers",
+      APPOINTMENTS: "secureClinicAppointments",
+      NOTES: "secureClinicNotes",
+      META: "secureClinicMeta"
+    };
+
+    const ENCRYPTION_KEY = "petclinic-demo-key-123"; // for demo only
+
+    let selectedRole = "admin";
+    let currentUser = null;
+    let pendingLogin = null;
+    let pendingOTP = "";
+
+    function getClinicConfig() {
+      const data = localStorage.getItem(STORAGE_KEYS.CLINIC);
+      if (data) return JSON.parse(data);
+      const defaultCfg = {
+        name: "PetHelp Animal Clinic",
+        phone: "",
+        email: "",
+        address: "",
+        mapLink: "",
+        logo: ""
+      };
+      localStorage.setItem(STORAGE_KEYS.CLINIC, JSON.stringify(defaultCfg));
+      return defaultCfg;
+    }
+
+    function saveClinicConfig(cfg) {
+      localStorage.setItem(STORAGE_KEYS.CLINIC, JSON.stringify(cfg));
+    }
+
+    function getUsers() {
+      const data = localStorage.getItem(STORAGE_KEYS.USERS);
+      if (data) return JSON.parse(data);
+      // create default admin + demo doctor
+      const seed = [
+        {
+          id: "admin-1",
+          role: "admin",
+          name: "Clinic Owner",
+          email: "owner@clinic.com",
+          password: "owner123",
+          pin: "123456",
+          phone: "",
+          image: "",
+          comment: ""
+        },
+        {
+          id: "doc-1",
+          role: "doctor",
+          name: "Dr. Vet Demo",
+          email: "doctor@clinic.com",
+          password: "doctor123",
+          pin: "654321",
+          phone: "",
+          image: "",
+          comment: ""
+        }
+      ];
+      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(seed));
+      return seed;
+    }
+
+    function saveUsers(users) {
+      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+    }
+
+    function getAppointments() {
+      const data = localStorage.getItem(STORAGE_KEYS.APPOINTMENTS);
+      return data ? JSON.parse(data) : [];
+    }
+
+    function saveAppointments(appts) {
+      localStorage.setItem(STORAGE_KEYS.APPOINTMENTS, JSON.stringify(appts));
+    }
+
+    function getNotes() {
+      const data = localStorage.getItem(STORAGE_KEYS.NOTES);
+      return data ? JSON.parse(data) : [];
+    }
+
+    function saveNotes(notes) {
+      localStorage.setItem(STORAGE_KEYS.NOTES, JSON.stringify(notes));
+    }
+
+    function getMeta() {
+      const data = localStorage.getItem(STORAGE_KEYS.META);
+      if (data) return JSON.parse(data);
+      const meta = {
+        lastSecurityCheck: null,
+        lastUpdateCheck: null
+      };
+      localStorage.setItem(STORAGE_KEYS.META, JSON.stringify(meta));
+      return meta;
+    }
+
+    function saveMeta(meta) {
+      localStorage.setItem(STORAGE_KEYS.META, JSON.stringify(meta));
+    }
+
+    // ------------- ENCRYPTION HELPERS (for doctor notes) ------------------
+
+    function encryptText(plain) {
+      return CryptoJS.AES.encrypt(plain, ENCRYPTION_KEY).toString();
+    }
+
+    function decryptText(cipher) {
+      try {
+        const bytes = CryptoJS.AES.decrypt(cipher, ENCRYPTION_KEY);
+        return bytes.toString(CryptoJS.enc.Utf8) || "[could not decrypt]";
+      } catch {
+        return "[invalid encrypted note]";
+      }
+    }
+
+    // ------------- LOGIN PAGE UI -----------------------------------------
+
+    function selectRole(role) {
+      selectedRole = role;
+      document.querySelectorAll(".role-tab").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-role") === role);
+      });
+
+      // Only patient sees registration
+      document.getElementById("patient-register-wrapper").style.display =
+        role === "patient" ? "block" : "none";
+    }
+
+    function updateLoginClinicInfo() {
+      const cfg = getClinicConfig();
+      document.getElementById("clinic-name-login").textContent = cfg.name || "PetHelp Animal Clinic";
+      document.getElementById("clinic-name-footer").textContent = cfg.name || "PetHelp Animal Clinic";
+
+      if (cfg.logo) {
+        document.getElementById("clinic-logo-login").src = cfg.logo;
+      }
+
+      document.getElementById("clinic-phone-line").textContent =
+        "📞 Contact: " + (cfg.phone || "Not set");
+      document.getElementById("clinic-email-line").textContent =
+        "✉️ Email: " + (cfg.email || "Not set");
+      document.getElementById("clinic-address-line").textContent =
+        "📍 Address: " + (cfg.address || "Not set");
+    }
+
+    function openClinicMapFromLogin() {
+      const cfg = getClinicConfig();
+      if (cfg.mapLink) {
+        window.open(cfg.mapLink, "_blank");
+      } else {
+        alert("Location link not set yet. Admin can update it from inside the portal.");
+      }
+    }
+
+    // ------------- STAGE 1: EMAIL + PASSWORD -----------------------------
+
+    document.getElementById("login-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = document.getElementById("login-email").value.trim().toLowerCase();
+      const password = document.getElementById("login-password").value;
+
+      const users = getUsers();
+      const user = users.find(u => u.email.toLowerCase() === email && u.password === password && u.role === selectedRole);
+      if (!user) {
+        alert("Invalid credentials for selected role.");
+        return;
+      }
+
+      pendingLogin = user;
+      // Generate OTP (demo: show via alert)
+      pendingOTP = String(Math.floor(100000 + Math.random() * 900000));
+      alert("Demo OTP (would be sent via SMS/Email in real system): " + pendingOTP);
+
+      // Open OTP modal
+      document.getElementById("otp-modal").classList.remove("hidden");
+      document.getElementById("otp-input").value = "";
+    });
+
+    // ------------- STAGE 2: OTP -----------------------------------------
+
+    document.getElementById("otp-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const entered = String(document.getElementById("otp-input").value).trim();
+      if (entered !== pendingOTP) {
+        alert("Incorrect OTP, please try again.");
+        return;
+      }
+      // success OTP, go to PIN
+      document.getElementById("otp-modal").classList.add("hidden");
+      document.getElementById("pin-modal").classList.remove("hidden");
+      document.getElementById("pin-input").value = "";
+    });
+
+    // ------------- STAGE 3: PIN -----------------------------------------
+
+    document.getElementById("pin-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const entered = String(document.getElementById("pin-input").value).trim();
+      if (!pendingLogin) {
+        alert("Login state lost. Please start again.");
+        cancelLoginFlow();
+        return;
+      }
+      if (entered !== String(pendingLogin.pin)) {
+        alert("Incorrect PIN.");
+        return;
+      }
+
+      // All 3 stages passed
+      currentUser = pendingLogin;
+      pendingLogin = null;
+      pendingOTP = "";
+      document.getElementById("pin-modal").classList.add("hidden");
+      enterApp();
+    });
+
+    function cancelLoginFlow() {
+      pendingLogin = null;
+      pendingOTP = "";
+      document.getElementById("otp-modal").classList.add("hidden");
+      document.getElementById("pin-modal").classList.add("hidden");
+    }
+
+    // ------------- PATIENT REGISTRATION ---------------------------------
+
+    document.getElementById("patient-register-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("reg-patient-name").value.trim();
+      const phone = document.getElementById("reg-patient-phone").value.trim();
+      const email = document.getElementById("reg-patient-email").value.trim().toLowerCase();
+      const password = document.getElementById("reg-patient-password").value;
+      const pin = String(document.getElementById("reg-patient-pin").value).trim();
+      const comment = document.getElementById("reg-patient-comment").value.trim();
+      const imgFile = document.getElementById("reg-patient-image").files[0];
+
+      if (!name || !email || !password || !pin || pin.length !== 6) {
+        alert("Please fill name, email, password and a 6-digit PIN.");
+        return;
+      }
+
+      const users = getUsers();
+      if (users.find(u => u.email.toLowerCase() === email)) {
+        alert("User with this email already exists.");
+        return;
+      }
+
+      let imageDataUrl = "";
+      if (imgFile) imageDataUrl = await fileToDataUrl(imgFile);
+
+      users.push({
+        id: "pat-" + Date.now(),
+        role: "patient",
+        name,
+        email,
+        password,
+        pin,
+        phone,
+        comment,
+        image: imageDataUrl
+      });
+      saveUsers(users);
+
+      alert("Patient account created. Please login using your email, password & PIN.");
+      e.target.reset();
+    });
+
+    function fileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => resolve(e.target.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // ------------- ENTER APP AFTER 3-STAGE LOGIN ------------------------
+
+    function enterApp() {
+      if (!currentUser) return;
+      document.getElementById("login-page").classList.add("hidden");
+      document.getElementById("app-root").classList.remove("hidden");
+
+      const cfg = getClinicConfig();
+      document.getElementById("app-clinic-name").textContent = cfg.name || "PetHelp Animal Clinic";
+      document.getElementById("clinic-name-footer").textContent = cfg.name || "PetHelp Animal Clinic";
+      document.getElementById("app-user-role").textContent = "Role: " + currentUser.role.toUpperCase();
+
+      buildNavForRole(currentUser.role);
+      showSectionForRole(currentUser.role);
+      if (currentUser.role === "admin") {
+        loadAdminData();
+      } else if (currentUser.role === "doctor") {
+        loadDoctorData();
+      } else if (currentUser.role === "patient") {
+        loadPatientData();
+      }
+    }
+
+    function buildNavForRole(role) {
+      const nav = document.getElementById("app-nav");
+      nav.innerHTML = "";
+      const items = [];
+
+      if (role === "admin") {
+        items.push({ id: "admin-dashboard", label: "Dashboard", icon: "📊" });
+      } else if (role === "doctor") {
+        items.push({ id: "doctor-dashboard", label: "Dashboard", icon: "🩺" });
+      } else if (role === "patient") {
+        items.push({ id: "patient-dashboard", label: "My Portal", icon: "🐾" });
+      }
+
+      items.forEach((item, index) => {
+        const btn = document.createElement("button");
+        btn.className = "nav-btn" + (index === 0 ? " active" : "");
+        btn.textContent = " " + item.label;
+        const span = document.createElement("span");
+        span.textContent = item.icon;
+        btn.prepend(span);
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          showSection(item.id);
+        });
+        nav.appendChild(btn);
+      });
+
+      const logoutBtn = document.createElement("button");
+      logoutBtn.className = "nav-btn";
+      logoutBtn.innerHTML = "<span>🚪</span>Logout";
+      logoutBtn.addEventListener("click", logout);
+      nav.appendChild(logoutBtn);
+    }
+
+    function showSection(sectionId) {
+      document.querySelectorAll("main section").forEach(sec => {
+        sec.classList.add("hidden");
+      });
+      const el = document.getElementById(sectionId);
+      if (el) el.classList.remove("hidden");
+    }
+
+    function showSectionForRole(role) {
+      if (role === "admin") showSection("admin-dashboard");
+      if (role === "doctor") showSection("doctor-dashboard");
+      if (role === "patient") showSection("patient-dashboard");
+    }
+
+    function logout() {
+      currentUser = null;
+      pendingLogin = null;
+      pendingOTP = "";
+      document.getElementById("app-root").classList.add("hidden");
+      document.getElementById("login-page").classList.remove("hidden");
+      document.getElementById("login-form").reset();
+    }
+
+    // ------------- ADMIN LOGIC ------------------------------------------
+
+    function loadAdminData() {
+      const cfg = getClinicConfig();
+      document.getElementById("clinic-name-input").value = cfg.name;
+      document.getElementById("clinic-phone-input").value = cfg.phone;
+      document.getElementById("clinic-email-input").value = cfg.email;
+      document.getElementById("clinic-address-input").value = cfg.address;
+      document.getElementById("clinic-map-link-input").value = cfg.mapLink;
+      updateLoginClinicInfo();
+
+      renderAdminServices();
+      renderAdminUsers();
+      renderAdminAppointments();
+      loadMetaIntoUI();
+    }
+
+    // Services just a static list stored inside clinicConfig
+    const DEFAULT_SERVICES = [
+      { key: "treatment", label: "Treatment / Consultation", icon: "🩺", running: true },
+      { key: "surgery", label: "Surgery", icon: "⚕️", running: true },
+      { key: "grooming", label: "Grooming", icon: "✂️", running: true },
+      { key: "vaccination", label: "Vaccination", icon: "💉", running: true }
+    ];
+
+    function ensureServices(cfg) {
+      if (!cfg.services) {
+        cfg.services = DEFAULT_SERVICES;
+        saveClinicConfig(cfg);
+      }
+      return cfg.services;
+    }
+
+    function renderAdminServices() {
+      const cfg = getClinicConfig();
+      const services = ensureServices(cfg);
+      const container = document.getElementById("admin-services-list");
+      container.innerHTML = "";
+      services.forEach((s, idx) => {
+        const row = document.createElement("div");
+        row.style.display = "flex";
+        row.style.alignItems = "center";
+        row.style.justifyContent = "space-between";
+        row.style.fontSize = "0.8rem";
+        row.style.marginBottom = "0.3rem";
+        row.innerHTML = `
+          <span>${s.icon} ${s.label}</span>
+          <select data-index="${idx}">
+            <option value="running" ${s.running ? "selected" : ""}>Running</option>
+            <option value="coming">Coming Soon</option>
+          </select>
+        `;
+        container.appendChild(row);
+      });
+
+      container.querySelectorAll("select").forEach(sel => {
+        sel.addEventListener("change", (e) => {
+          const index = parseInt(e.target.getAttribute("data-index"), 10);
+          const cfg2 = getClinicConfig();
+          ensureServices(cfg2);
+          cfg2.services[index].running = e.target.value === "running";
+          saveClinicConfig(cfg2);
+          // also refresh patient service dropdown
+          if (currentUser && currentUser.role === "patient") {
+            fillPatientServiceAndDoctorOptions();
+          }
+        });
+      });
+    }
+
+    document.getElementById("clinic-settings-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const cfg = getClinicConfig();
+      cfg.name = document.getElementById("clinic-name-input").value.trim() || cfg.name;
+      cfg.phone = document.getElementById("clinic-phone-input").value.trim();
+      cfg.email = document.getElementById("clinic-email-input").value.trim();
+      cfg.address = document.getElementById("clinic-address-input").value.trim();
+      cfg.mapLink = document.getElementById("clinic-map-link-input").value.trim();
+
+      const logoFile = document.getElementById("clinic-logo-input").files[0];
+      if (logoFile) cfg.logo = await fileToDataUrl(logoFile);
+
+      saveClinicConfig(cfg);
+      updateLoginClinicInfo();
+      document.getElementById("app-clinic-name").textContent = cfg.name || "PetHelp Animal Clinic";
+      document.getElementById("clinic-name-footer").textContent = cfg.name || "PetHelp Animal Clinic";
+      alert("Clinic settings updated.");
+    });
+
+    // Doctor creation
+    document.getElementById("doctor-create-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("doctor-name-input").value.trim();
+      const email = document.getElementById("doctor-email-input").value.trim().toLowerCase();
+      const password = document.getElementById("doctor-password-input").value.trim();
+      const pin = String(document.getElementById("doctor-pin-input").value).trim();
+
+      if (!name || !email || !password || !pin || pin.length !== 6) {
+        alert("Fill all doctor fields and a 6-digit PIN.");
+        return;
+      }
+
+      const users = getUsers();
+      if (users.find(u => u.email.toLowerCase() === email)) {
+        alert("User with this email already exists.");
+        return;
+      }
+
+      users.push({
+        id: "doc-" + Date.now(),
+        role: "doctor",
+        name,
+        email,
+        password,
+        pin,
+        phone: "",
+        image: "",
+        comment: ""
+      });
+
+      saveUsers(users);
+      alert("Doctor created.");
+      e.target.reset();
+      renderAdminUsers();
+    });
+
+    function renderAdminUsers() {
+      const users = getUsers();
+      const docs = users.filter(u => u.role === "doctor");
+      const pats = users.filter(u => u.role === "patient");
+
+      const docList = document.getElementById("doctor-list");
+      const patList = document.getElementById("patient-list-admin");
+      docList.innerHTML = "";
+      patList.innerHTML = "";
+
+      if (docs.length === 0) docList.textContent = "No doctors yet.";
+      docs.forEach(d => {
+        const div = document.createElement("div");
+        div.textContent = `${d.name} (${d.email})`;
+        docList.appendChild(div);
+      });
+
+      if (pats.length === 0) patList.textContent = "No patients yet.";
+      pats.forEach(p => {
+        const div = document.createElement("div");
+        div.textContent = `${p.name} (${p.email})`;
+        patList.appendChild(div);
+      });
+    }
+
+    function renderAdminAppointments() {
+      const appts = getAppointments();
+      const tbody = document.querySelector("#admin-appointments-table tbody");
+      tbody.innerHTML = "";
+      appts.sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
+      appts.forEach(a => {
+        const dt = new Date(a.datetime);
+        const date = dt.toLocaleDateString();
+        const time = dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${date}</td>
+          <td>${time}</td>
+          <td>${a.patientName}</td>
+          <td>${a.petName}</td>
+          <td>${a.doctorName || "-"}</td>
+          <td>${a.serviceName}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function runSecurityAudit() {
+      const meta = getMeta();
+      meta.lastSecurityCheck = new Date().toISOString();
+      saveMeta(meta);
+      loadMetaIntoUI();
+      alert("Security audit simulated. (In real system, this would check tokens, logouts, etc.)");
+    }
+
+    function checkForUpdates() {
+      const meta = getMeta();
+      meta.lastUpdateCheck = new Date().toISOString();
+      saveMeta(meta);
+      loadMetaIntoUI();
+      alert("Upgrade check simulated. (In real system, this would contact update server.)");
+    }
+
+    function loadMetaIntoUI() {
+      const meta = getMeta();
+      const secLine = document.getElementById("security-status");
+      const updLine = document.getElementById("update-status");
+      if (meta.lastSecurityCheck) {
+        secLine.textContent = "Last security check: " + new Date(meta.lastSecurityCheck).toLocaleString();
+      }
+      if (meta.lastUpdateCheck) {
+        updLine.textContent = "Future upgrade last checked: " + new Date(meta.lastUpdateCheck).toLocaleString();
+      }
+    }
+
+    // ------------- DOCTOR LOGIC -----------------------------------------
+
+    function loadDoctorData() {
+      renderDoctorAppointments();
+    }
+
+    function renderDoctorAppointments() {
+      const table = document.querySelector("#doctor-appt-table tbody");
+      table.innerHTML = "";
+      const appts = getAppointments().filter(a => a.doctorId === currentUser.id);
+      const todayStr = new Date().toDateString();
+      appts
+        .filter(a => new Date(a.datetime).toDateString() === todayStr)
+        .sort((a, b) => new Date(a.datetime) - new Date(b.datetime))
+        .forEach(a => {
+          const dt = new Date(a.datetime);
+          const time = dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${time}</td>
+            <td>${a.patientName}</td>
+            <td>${a.petName}</td>
+            <td>${a.serviceName}</td>
+          `;
+          table.appendChild(tr);
+        });
+    }
+
+    // view history by email (appointments + notes)
+    document.getElementById("doctor-history-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = document.getElementById("doctor-history-email").value.trim().toLowerCase();
+      const users = getUsers();
+      const patient = users.find(u => u.role === "patient" && u.email.toLowerCase() === email);
+      const box = document.getElementById("doctor-history-result");
+      box.innerHTML = "";
+
+      if (!patient) {
+        box.textContent = "No patient found with this email.";
+        return;
+      }
+
+      const appts = getAppointments().filter(a => a.patientId === patient.id);
+      const notes = getNotes().filter(n => n.patientId === patient.id);
+
+      const header = document.createElement("div");
+      header.innerHTML = `<strong>${patient.name}</strong> (${patient.email})`;
+      box.appendChild(header);
+
+      const apptTitle = document.createElement("div");
+      apptTitle.style.marginTop = "0.4rem";
+      apptTitle.innerHTML = "<u>Appointments:</u>";
+      box.appendChild(apptTitle);
+
+      if (appts.length === 0) {
+        const d = document.createElement("div");
+        d.textContent = "No appointments yet.";
+        box.appendChild(d);
+      } else {
+        appts.forEach(a => {
+          const dt = new Date(a.datetime);
+          const date = dt.toLocaleDateString();
+          const time = dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          const d = document.createElement("div");
+          d.textContent = `${date} ${time} • ${a.serviceName} • Pet: ${a.petName} (ID: ${a.id})`;
+          box.appendChild(d);
+        });
+      }
+
+      const notesTitle = document.createElement("div");
+      notesTitle.style.marginTop = "0.4rem";
+      notesTitle.innerHTML = "<u>Doctor Notes (decrypted):</u>";
+      box.appendChild(notesTitle);
+
+      if (notes.length === 0) {
+        const d = document.createElement("div");
+        d.textContent = "No notes yet.";
+        box.appendChild(d);
+      } else {
+        notes.forEach(n => {
+          const d = document.createElement("div");
+          const date = new Date(n.createdAt).toLocaleString();
+          d.textContent = `${date}: ${decryptText(n.cipherText)}`;
+          box.appendChild(d);
+        });
+      }
+    });
+
+    document.getElementById("doctor-note-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = document.getElementById("note-patient-email").value.trim().toLowerCase();
+      const apptId = document.getElementById("note-appointment-id").value.trim();
+      const text = document.getElementById("note-text").value.trim();
+      if (!email || !text) {
+        alert("Please fill patient email and notes.");
+        return;
+      }
+
+      const users = getUsers();
+      const patient = users.find(u => u.role === "patient" && u.email.toLowerCase() === email);
+      if (!patient) {
+        alert("No patient found with this email.");
+        return;
+      }
+
+      const notes = getNotes();
+      notes.push({
+        id: "note-" + Date.now(),
+        patientId: patient.id,
+        doctorId: currentUser.id,
+        appointmentId: apptId || null,
+        cipherText: encryptText(text),
+        createdAt: new Date().toISOString()
+      });
+      saveNotes(notes);
+      alert("Encrypted note saved.");
+      e.target.reset();
+    });
+
+    // ------------- PATIENT LOGIC ----------------------------------------
+
+    function loadPatientData() {
+      // profile
+      document.getElementById("patient-profile-name").textContent = currentUser.name;
+      document.getElementById("patient-profile-email").textContent = currentUser.email;
+      document.getElementById("patient-profile-comment").value = currentUser.comment || "";
+      const avatar = document.getElementById("patient-avatar");
+      if (currentUser.image) {
+        avatar.style.backgroundImage = `url(${currentUser.image})`;
+        avatar.style.backgroundSize = "cover";
+        avatar.textContent = "";
+      } else {
+        avatar.style.backgroundImage = "";
+        avatar.textContent = "🐾";
+      }
+
+      // forms
+      fillPatientServiceAndDoctorOptions();
+      renderPatientAppointments();
+      renderPatientHistoryTable();
+    }
+
+    function fillPatientServiceAndDoctorOptions() {
+      const cfg = getClinicConfig();
+      ensureServices(cfg);
+      const serviceSel = document.getElementById("appt-service");
+      serviceSel.innerHTML = "";
+      cfg.services.filter(s => s.running).forEach(s => {
+        const opt = document.createElement("option");
+        opt.value = s.key;
+        opt.textContent = s.label;
+        serviceSel.appendChild(opt);
+      });
+
+      const docSel = document.getElementById("appt-doctor");
+      docSel.innerHTML = "";
+      const users = getUsers().filter(u => u.role === "doctor");
+      if (users.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "No doctors yet";
+        docSel.appendChild(opt);
+      } else {
+        users.forEach(d => {
+          const opt = document.createElement("option");
+          opt.value = d.id;
+          opt.textContent = d.name;
+          docSel.appendChild(opt);
+        });
+      }
+    }
+
+    document.getElementById("patient-appt-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!currentUser || currentUser.role !== "patient") return;
+
+      const petName = document.getElementById("appt-pet-name").value.trim();
+      const petType = document.getElementById("appt-pet-type").value.trim();
+      const serviceKey = document.getElementById("appt-service").value;
+      const doctorId = document.getElementById("appt-doctor").value || null;
+      const datetime = document.getElementById("appt-datetime").value;
+
+      if (!petName || !serviceKey || !datetime) {
+        alert("Please fill pet name, service and date/time.");
+        return;
+      }
+
+      const cfg = getClinicConfig();
+      ensureServices(cfg);
+      const service = cfg.services.find(s => s.key === serviceKey);
+      const doctor = getUsers().find(u => u.id === doctorId);
+
+      const appts = getAppointments();
+      appts.push({
+        id: "appt-" + Date.now(),
+        patientId: currentUser.id,
+        patientName: currentUser.name,
+        petName,
+        petType,
+        serviceKey,
+        serviceName: service ? service.label : serviceKey,
+        doctorId: doctor ? doctor.id : null,
+        doctorName: doctor ? doctor.name : "",
+        datetime,
+        status: "scheduled"
+      });
+      saveAppointments(appts);
+
+      alert("Appointment booked.");
+      e.target.reset();
+      renderPatientAppointments();
+      renderPatientHistoryTable();
+      if (currentUser.role !== "admin") renderAdminAppointments(); // safe no-op if not admin
+    });
+
+    function renderPatientAppointments() {
+      const container = document.getElementById("patient-upcoming");
+      container.innerHTML = "";
+      const now = new Date();
+      const appts = getAppointments()
+        .filter(a => a.patientId === currentUser.id && new Date(a.datetime) >= now)
+        .sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
+
+      if (appts.length === 0) {
+        container.textContent = "No upcoming appointments.";
+        return;
+      }
+
+      appts.forEach(a => {
+        const dt = new Date(a.datetime);
+        const date = dt.toLocaleDateString();
+        const time = dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        const div = document.createElement("div");
+        div.style.marginBottom = "0.35rem";
+        div.innerHTML = `<span class="highlight">${date} ${time}</span> • ${a.serviceName} • Pet: ${a.petName} ${a.doctorName ? "• Dr: " + a.doctorName : ""}`;
+        container.appendChild(div);
+      });
+    }
+
+    function renderPatientHistoryTable() {
+      const tbody = document.querySelector("#patient-history-table tbody");
+      tbody.innerHTML = "";
+      const now = new Date();
+      const appts = getAppointments()
+        .filter(a => a.patientId === currentUser.id && new Date(a.datetime) < now)
+        .sort((a, b) => new Date(b.datetime) - new Date(a.datetime));
+
+      appts.forEach(a => {
+        const dt = new Date(a.datetime);
+        const date = dt.toLocaleDateString();
+        const time = dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${date}</td>
+          <td>${time}</td>
+          <td>${a.serviceName}</td>
+          <td>${a.petName}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function updatePatientComment() {
+      if (!currentUser || currentUser.role !== "patient") return;
+      const comment = document.getElementById("patient-profile-comment").value.trim();
+      const users = getUsers();
+      const idx = users.findIndex(u => u.id === currentUser.id);
+      if (idx !== -1) {
+        users[idx].comment = comment;
+        currentUser.comment = comment;
+        saveUsers(users);
+        alert("Comment updated.");
+      }
+    }
+
+    function fakePayment() {
+      alert("Demo payment button. Integrate a real payment gateway (e.g., Razorpay/Stripe) in backend.");
+    }
+
+    // ------------- INIT --------------------------------------------------
+
+    function init() {
+      document.getElementById("year").textContent = new Date().getFullYear();
+      getUsers(); // ensure default users
+      getClinicConfig(); // ensure clinic config
+      updateLoginClinicInfo();
+      selectRole("admin"); // default tab
+    }
+
+    window.addEventListener("load", init);
+  </script>
+</body>
+</html>
